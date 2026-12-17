@@ -100,4 +100,59 @@ class JsonServiceTest {
         Assertions.assertThrows(IllegalArgumentException.class,
                 () -> jsonService.formatJson(""));
     }
+
+    @Test
+    void shouldMinifyValidJson() {
+        String simpleJson = "{\n" +
+                "  \"name\": \"Erfan\",\n" +
+                "  \"age\": 28,\n" +
+                "  \"address\": {\n" +
+                "    \"city\": \"Berlin\",\n" +
+                "    \"country\": \"Germany\"\n" +
+                "  }\n" +
+                "}";
+
+        String expectedMinifiedJson = "{\"name\":\"Erfan\",\"age\":28,\"address\":{\"city\":\"Berlin\",\"country\":\"Germany\"}}";
+
+        String actualMinifiedJson = jsonService.minifyJson(simpleJson);
+        Assertions.assertEquals(expectedMinifiedJson, actualMinifiedJson);
+    }
+
+    @Test
+    void shouldThrowExceptionWhenMinifyingInvalidJson() {
+        Assertions.assertThrows(JacksonException.class,
+                () -> jsonService.minifyJson("{\n" +
+                        "  \"name\": \"Erfan\",\n" +
+                        "  \"age\": 28,\n" +
+                        "  \"address\": {\n" +
+                        "    \"city\": \"Berlin\",\n" +
+                        "    \"country\": \"Germany\",\n" +
+                        "  }\n" +
+                        "}")
+        );
+    }
+
+    @Test
+    void shouldThrowExceptionWhenMinifyingEmptyInput() {
+        Assertions.assertThrows(IllegalArgumentException.class,
+                () -> jsonService.minifyJson("")
+        );
+    }
+
+    @Test
+    void shouldPreserveWhitespaceInsideStringValuesWhenMinifying() {
+        String simpleJson = "{\n" +
+                "  \"name\": \"Erfan\",\n" +
+                "  \"age\": 28,\n" +
+                "  \"address\": {\n" +
+                "    \"city\": \"Berlin\",\n" +
+                "    \"country\": \"Germany               \"\n" +
+                "  }\n" +
+                "}";
+
+        String expectedMinifiedJson = "{\"name\":\"Erfan\",\"age\":28,\"address\":{\"city\":\"Berlin\",\"country\":\"Germany               \"}}";
+
+        String actualMinifiedJson = jsonService.minifyJson(simpleJson);
+        Assertions.assertEquals(expectedMinifiedJson, actualMinifiedJson);
+    }
 }
