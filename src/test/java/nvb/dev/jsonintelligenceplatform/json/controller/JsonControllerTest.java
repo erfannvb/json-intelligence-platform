@@ -1,0 +1,145 @@
+package nvb.dev.jsonintelligenceplatform.json.controller;
+
+import org.apache.commons.lang3.StringUtils;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class JsonControllerTest {
+
+    @Autowired
+    MockMvc mockMvc;
+
+    @Test
+    void shouldReturnValidResponseWhenJsonIsValid() throws Exception {
+        String validJson = "{\"Name\": \"Erfan\", \"age\": 28}";
+        mockMvc.perform(post("/api/v1/json/validate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(validJson))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valid").value(true))
+                .andExpect(jsonPath("$.message").value("Valid JSON"));
+    }
+
+    @Test
+    void shouldReturnInvalidResponseWhenJsonIsInvalid() throws Exception {
+        String invalidJson = "{\"Name\": \"Erfan\", \"age\": 28,}";
+        mockMvc.perform(post("/api/v1/json/validate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(invalidJson))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valid").value(false))
+                .andExpect(jsonPath("$.message").value("Invalid JSON"));
+    }
+
+    @Test
+    void shouldReturnFormattedJsonWhenJsonIsValid() throws Exception {
+        String json = "{\"Name\": \"Erfan\", \"age\": 28}";
+
+        mockMvc.perform(post("/api/v1/json/format")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("text/plain;charset=UTF-8"))
+                .andExpect(content().string("{\r\n" +
+                        "  \"Name\" : \"Erfan\",\r\n" +
+                        "  \"age\" : 28\r\n" +
+                        "}"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenFormattingInvalidJson() throws Exception {
+        String invalidJson = "{\"Name\": \"Erfan\", \"age\": 28,}";
+
+        mockMvc.perform(post("/api/v1/json/format")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(invalidJson))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("The provided JSON is invalid."));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenFormattingEmptyInput() throws Exception {
+        mockMvc.perform(post("/api/v1/json/format")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(StringUtils.EMPTY))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("Request body is missing or unreadable."));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenFormattingWhitespaceOnlyInput() throws Exception {
+        mockMvc.perform(post("/api/v1/json/format")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("    "))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("JSON input must not be empty."));
+    }
+
+    @Test
+    void shouldReturnMinifiedJsonWhenJsonIsValid() throws Exception {
+        String json = "{\n" +
+                "  \"Name\": \"Erfan\",\n" +
+                "  \"age\": 28\n" +
+                "}";
+
+        mockMvc.perform(post("/api/v1/json/minify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("text/plain;charset=UTF-8"))
+                .andExpect(content().string("{\"Name\":\"Erfan\",\"age\":28}"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenMinifyingInvalidJson() throws Exception {
+        String json = "{\n" +
+                "  \"Name\": \"Erfan\",\n" +
+                "  \"age\": 28,\n" +
+                "}";
+
+        mockMvc.perform(post("/api/v1/json/minify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("The provided JSON is invalid."));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenMinifyingEmptyInput() throws Exception {
+        mockMvc.perform(post("/api/v1/json/minify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(StringUtils.EMPTY))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("Request body is missing or unreadable."));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenMinifyingWhitespaceOnlyInput() throws Exception {
+        mockMvc.perform(post("/api/v1/json/minify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("      "))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("JSON input must not be empty."));
+    }
+}
