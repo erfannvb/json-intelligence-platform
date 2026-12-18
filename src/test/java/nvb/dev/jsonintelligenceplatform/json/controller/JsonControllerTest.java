@@ -41,6 +41,17 @@ class JsonControllerTest {
     }
 
     @Test
+    void shouldReturnBadRequestWhenValidatingWhitespaceOnlyInput() throws Exception {
+        mockMvc.perform(post("/api/v1/json/validate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("    "))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").value("Request validation failed."));
+    }
+
+    @Test
     void shouldReturnFormattedJsonWhenJsonIsValid() throws Exception {
         String json = "{\"Name\": \"Erfan\", \"age\": 28}";
 
@@ -87,7 +98,7 @@ class JsonControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.statusCode").value(400))
                 .andExpect(jsonPath("$.error").value("Bad Request"))
-                .andExpect(jsonPath("$.message").value("JSON input must not be empty."));
+                .andExpect(jsonPath("$.message").value("Request validation failed."));
     }
 
     @Test
@@ -140,6 +151,6 @@ class JsonControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.statusCode").value(400))
                 .andExpect(jsonPath("$.error").value("Bad Request"))
-                .andExpect(jsonPath("$.message").value("JSON input must not be empty."));
+                .andExpect(jsonPath("$.message").value("Request validation failed."));
     }
 }

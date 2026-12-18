@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import nvb.dev.jsonintelligenceplatform.json.dto.ErrorResponse;
 import nvb.dev.jsonintelligenceplatform.json.dto.ValidationResponse;
@@ -46,7 +47,7 @@ public class JsonController {
             }
     )
     @PostMapping(path = "/validate", produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<ValidationResponse> validateJson(@RequestBody String rawJson) {
+    public ResponseEntity<ValidationResponse> validateJson(@RequestBody @NotBlank String rawJson) {
         boolean valid = jsonService.validateJson(rawJson);
         ValidationResponse validationResponse = new ValidationResponse(
                 valid,
@@ -80,7 +81,7 @@ public class JsonController {
             }
     )
     @PostMapping(path = "/format", produces = MediaType.TEXT_PLAIN_VALUE)
-    public ResponseEntity<String> formatJson(@RequestBody String rawJson) {
+    public ResponseEntity<String> formatJson(@RequestBody @NotBlank String rawJson) {
         return ResponseEntity
                 .ok(jsonService.formatJson(rawJson));
     }
@@ -108,7 +109,7 @@ public class JsonController {
             }
     )
     @PostMapping(path = "/minify", produces = MediaType.TEXT_PLAIN_VALUE)
-    public ResponseEntity<String> minifyJson(@RequestBody String rawJson) {
+    public ResponseEntity<String> minifyJson(@RequestBody @NotBlank String rawJson) {
         return ResponseEntity
                 .ok(jsonService.minifyJson(rawJson));
     }
