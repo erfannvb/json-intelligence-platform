@@ -153,4 +153,163 @@ class JsonControllerTest {
                 .andExpect(jsonPath("$.error").value("Bad Request"))
                 .andExpect(jsonPath("$.message").value("Request validation failed."));
     }
+
+    @Test
+    void shouldCompareTwoJsonDocuments() throws Exception {
+        String request = """
+            {
+                "sourceJson": "{\\"name\\":\\"Alice\\",\\"age\\":28}",
+                "targetJson": "{\\"name\\":\\"Bob\\",\\"age\\":28}"
+            }
+            """;
+
+        mockMvc.perform(post("/api/v1/json/compare")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.identical").value(false))
+                .andExpect(jsonPath("$.differences").isArray())
+                .andExpect(jsonPath("$.differences.length()").value(1))
+                .andExpect(jsonPath("$.differences[0].path").value("$['name']"))
+                .andExpect(jsonPath("$.differences[0].type").value("MODIFIED"))
+                .andExpect(jsonPath("$.differences[0].oldValue").value("Alice"))
+                .andExpect(jsonPath("$.differences[0].newValue").value("Bob"));
+    }
+
+    @Test
+    void shouldReturnIdenticalWhenComparingIdenticalJsonDocuments() throws Exception {
+        String request = """
+            {
+                "sourceJson": "{\\"name\\":\\"Alice\\",\\"age\\":28}",
+                "targetJson": "{\\"age\\":28,\\"name\\":\\"Alice\\"}"
+            }
+            """;
+
+        mockMvc.perform(post("/api/v1/json/compare")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.identical").value(true))
+                .andExpect(jsonPath("$.differences").isEmpty());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenSourceJsonIsMissing() throws Exception {
+        String request = """
+            {
+                "targetJson": "{\\"name\\":\\"Alice\\"}"
+            }
+            """;
+
+        mockMvc.perform(post("/api/v1/json/compare")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenTargetJsonIsMissing() throws Exception {
+        String request = """
+            {
+                "sourceJson": "{\\"name\\":\\"Alice\\"}"
+            }
+            """;
+
+        mockMvc.perform(post("/api/v1/json/compare")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenSourceJsonIsBlank() throws Exception {
+        String request = """
+            {
+                "sourceJson": "   ",
+                "targetJson": "{\\"name\\":\\"Alice\\"}"
+            }
+            """;
+
+        mockMvc.perform(post("/api/v1/json/compare")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenTargetJsonIsBlank() throws Exception {
+        String request = """
+            {
+                "sourceJson": "{\\"name\\":\\"Alice\\"}",
+                "targetJson": "   "
+            }
+            """;
+
+        mockMvc.perform(post("/api/v1/json/compare")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenSourceJsonIsInvalid() throws Exception {
+        String request = """
+            {
+                "sourceJson": "{\\"name\\":}",
+                "targetJson": "{\\"name\\":\\"Alice\\"}"
+            }
+            """;
+
+        mockMvc.perform(post("/api/v1/json/compare")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenTargetJsonIsInvalid() throws Exception {
+        String request = """
+            {
+                "sourceJson": "{\\"name\\":\\"Alice\\"}",
+                "targetJson": "{\\"name\\":}"
+            }
+            """;
+
+        mockMvc.perform(post("/api/v1/json/compare")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenRequestBodyIsMalformed() throws Exception {
+        mockMvc.perform(post("/api/v1/json/compare")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{invalid json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenRequestBodyIsEmpty() throws Exception {
+        mockMvc.perform(post("/api/v1/json/compare")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"));
+    }
 }
