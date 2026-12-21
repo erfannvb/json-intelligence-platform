@@ -8,7 +8,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import nvb.dev.jsonintelligenceplatform.json.dto.ErrorResponse;
+import nvb.dev.jsonintelligenceplatform.json.dto.JsonDifferenceResponse;
+import nvb.dev.jsonintelligenceplatform.json.dto.JsonRequest;
 import nvb.dev.jsonintelligenceplatform.json.dto.ValidationResponse;
+import nvb.dev.jsonintelligenceplatform.json.service.JsonComparisonService;
 import nvb.dev.jsonintelligenceplatform.json.service.JsonService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -23,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class JsonController {
 
     private final JsonService jsonService;
+    private final JsonComparisonService jsonComparisonService;
 
     @Operation(
             summary = "Validate JSON Input",
@@ -112,6 +116,44 @@ public class JsonController {
     public ResponseEntity<String> minifyJson(@RequestBody @NotBlank String rawJson) {
         return ResponseEntity
                 .ok(jsonService.minifyJson(rawJson));
+    }
+
+    @Operation(
+            summary = "Compare two JSON documents",
+            description = "Compares two JSON documents and returns their differences, "
+                    + "including added, removed, and modified values."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "JSON documents compared successfully",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = JsonDifferenceResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Invalid request or invalid JSON documents",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Internal server error",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ErrorResponse.class)
+                    )
+            )
+    })
+    @PostMapping(path = "/compare", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<JsonDifferenceResponse> compareJson(@RequestBody JsonRequest jsonRequest) {
+        JsonDifferenceResponse response =
+                jsonComparisonService.compare(jsonRequest.sourceJson(), jsonRequest.targetJson());
+        return ResponseEntity.ok(response);
     }
 
 }
