@@ -7,11 +7,9 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
-import nvb.dev.jsonintelligenceplatform.json.dto.ErrorResponse;
-import nvb.dev.jsonintelligenceplatform.json.dto.JsonDifferenceResponse;
-import nvb.dev.jsonintelligenceplatform.json.dto.JsonRequest;
-import nvb.dev.jsonintelligenceplatform.json.dto.ValidationResponse;
+import nvb.dev.jsonintelligenceplatform.json.dto.*;
 import nvb.dev.jsonintelligenceplatform.json.service.JsonComparisonService;
+import nvb.dev.jsonintelligenceplatform.json.service.JsonQueryService;
 import nvb.dev.jsonintelligenceplatform.json.service.JsonService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -27,6 +25,7 @@ public class JsonController {
 
     private final JsonService jsonService;
     private final JsonComparisonService jsonComparisonService;
+    private final JsonQueryService jsonQueryService;
 
     @Operation(
             summary = "Validate JSON Input",
@@ -153,6 +152,50 @@ public class JsonController {
     public ResponseEntity<JsonDifferenceResponse> compareJson(@RequestBody JsonRequest jsonRequest) {
         JsonDifferenceResponse response =
                 jsonComparisonService.compare(jsonRequest.sourceJson(), jsonRequest.targetJson());
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(
+            summary = "Query JSON using JSONPath",
+            description = "Accepts a JSON document and a JSONPath expression, evaluates the expression, and returns all matching values."
+    )
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "A JSON document and the JSONPath expression used to select values.",
+            required = true,
+            content = @Content(
+                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    schema = @Schema(implementation = JsonQueryRequest.class)
+            )
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "JSONPath query executed successfully.",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = JsonQueryResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Invalid request, malformed JSON document, or invalid JSONPath expression.",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Unexpected internal server error.",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ErrorResponse.class)
+                    )
+            )
+    })
+    @PostMapping(path = "/query", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<JsonQueryResponse> queryJson(@RequestBody JsonQueryRequest request) {
+        JsonQueryResponse response = jsonQueryService.query(request);
         return ResponseEntity.ok(response);
     }
 
