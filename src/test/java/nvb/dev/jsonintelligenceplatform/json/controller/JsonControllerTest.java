@@ -8,6 +8,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -312,4 +313,26 @@ class JsonControllerTest {
                 .andExpect(jsonPath("$.statusCode").value(400))
                 .andExpect(jsonPath("$.error").value("Bad Request"));
     }
+
+    @Test
+    void shouldDistinguishExplicitNullFromMissingProperty() throws Exception {
+        String request = """
+            {
+                "sourceJson": "{\\"name\\":null}",
+                "targetJson": "{}"
+            }
+            """;
+
+        mockMvc.perform(post("/api/v1/json/compare")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.identical").value(false))
+                .andExpect(jsonPath("$.differences.length()").value(1))
+                .andExpect(jsonPath("$.differences[0].path").value("$['name']"))
+                .andExpect(jsonPath("$.differences[0].type").value("REMOVED"))
+                .andExpect(jsonPath("$.differences[0].oldValue").value(nullValue()))
+                .andExpect(jsonPath("$.differences[0].newValue").value(nullValue()));
+    }
+
 }
