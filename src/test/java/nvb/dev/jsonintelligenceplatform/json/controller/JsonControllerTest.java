@@ -8,6 +8,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -158,11 +159,11 @@ class JsonControllerTest {
     @Test
     void shouldCompareTwoJsonDocuments() throws Exception {
         String request = """
-            {
-                "sourceJson": "{\\"name\\":\\"Alice\\",\\"age\\":28}",
-                "targetJson": "{\\"name\\":\\"Bob\\",\\"age\\":28}"
-            }
-            """;
+                {
+                    "sourceJson": "{\\"name\\":\\"Alice\\",\\"age\\":28}",
+                    "targetJson": "{\\"name\\":\\"Bob\\",\\"age\\":28}"
+                }
+                """;
 
         mockMvc.perform(post("/api/v1/json/compare")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -180,11 +181,11 @@ class JsonControllerTest {
     @Test
     void shouldReturnIdenticalWhenComparingIdenticalJsonDocuments() throws Exception {
         String request = """
-            {
-                "sourceJson": "{\\"name\\":\\"Alice\\",\\"age\\":28}",
-                "targetJson": "{\\"age\\":28,\\"name\\":\\"Alice\\"}"
-            }
-            """;
+                {
+                    "sourceJson": "{\\"name\\":\\"Alice\\",\\"age\\":28}",
+                    "targetJson": "{\\"age\\":28,\\"name\\":\\"Alice\\"}"
+                }
+                """;
 
         mockMvc.perform(post("/api/v1/json/compare")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -197,10 +198,10 @@ class JsonControllerTest {
     @Test
     void shouldReturnBadRequestWhenSourceJsonIsMissing() throws Exception {
         String request = """
-            {
-                "targetJson": "{\\"name\\":\\"Alice\\"}"
-            }
-            """;
+                {
+                    "targetJson": "{\\"name\\":\\"Alice\\"}"
+                }
+                """;
 
         mockMvc.perform(post("/api/v1/json/compare")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -214,10 +215,10 @@ class JsonControllerTest {
     @Test
     void shouldReturnBadRequestWhenTargetJsonIsMissing() throws Exception {
         String request = """
-            {
-                "sourceJson": "{\\"name\\":\\"Alice\\"}"
-            }
-            """;
+                {
+                    "sourceJson": "{\\"name\\":\\"Alice\\"}"
+                }
+                """;
 
         mockMvc.perform(post("/api/v1/json/compare")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -230,11 +231,11 @@ class JsonControllerTest {
     @Test
     void shouldReturnBadRequestWhenSourceJsonIsBlank() throws Exception {
         String request = """
-            {
-                "sourceJson": "   ",
-                "targetJson": "{\\"name\\":\\"Alice\\"}"
-            }
-            """;
+                {
+                    "sourceJson": "   ",
+                    "targetJson": "{\\"name\\":\\"Alice\\"}"
+                }
+                """;
 
         mockMvc.perform(post("/api/v1/json/compare")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -247,11 +248,11 @@ class JsonControllerTest {
     @Test
     void shouldReturnBadRequestWhenTargetJsonIsBlank() throws Exception {
         String request = """
-            {
-                "sourceJson": "{\\"name\\":\\"Alice\\"}",
-                "targetJson": "   "
-            }
-            """;
+                {
+                    "sourceJson": "{\\"name\\":\\"Alice\\"}",
+                    "targetJson": "   "
+                }
+                """;
 
         mockMvc.perform(post("/api/v1/json/compare")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -264,11 +265,11 @@ class JsonControllerTest {
     @Test
     void shouldReturnBadRequestWhenSourceJsonIsInvalid() throws Exception {
         String request = """
-            {
-                "sourceJson": "{\\"name\\":}",
-                "targetJson": "{\\"name\\":\\"Alice\\"}"
-            }
-            """;
+                {
+                    "sourceJson": "{\\"name\\":}",
+                    "targetJson": "{\\"name\\":\\"Alice\\"}"
+                }
+                """;
 
         mockMvc.perform(post("/api/v1/json/compare")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -281,11 +282,11 @@ class JsonControllerTest {
     @Test
     void shouldReturnBadRequestWhenTargetJsonIsInvalid() throws Exception {
         String request = """
-            {
-                "sourceJson": "{\\"name\\":\\"Alice\\"}",
-                "targetJson": "{\\"name\\":}"
-            }
-            """;
+                {
+                    "sourceJson": "{\\"name\\":\\"Alice\\"}",
+                    "targetJson": "{\\"name\\":}"
+                }
+                """;
 
         mockMvc.perform(post("/api/v1/json/compare")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -317,11 +318,11 @@ class JsonControllerTest {
     @Test
     void shouldDistinguishExplicitNullFromMissingProperty() throws Exception {
         String request = """
-            {
-                "sourceJson": "{\\"name\\":null}",
-                "targetJson": "{}"
-            }
-            """;
+                {
+                    "sourceJson": "{\\"name\\":null}",
+                    "targetJson": "{}"
+                }
+                """;
 
         mockMvc.perform(post("/api/v1/json/compare")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -335,4 +336,221 @@ class JsonControllerTest {
                 .andExpect(jsonPath("$.differences[0].newValue").value(nullValue()));
     }
 
+    @Test
+    void shouldReturnMultipleMatchesWhenQueryIsSuccessful() throws Exception {
+        String request = """
+                {
+                  "json": "{\\"users\\":[{\\"name\\":\\"Alice\\"},{\\"name\\":\\"Bob\\"},{\\"name\\":\\"Charlie\\"}]}",
+                  "expression": "$.users[*].name"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/json/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.matchCount").value(3))
+                .andExpect(jsonPath("$.matches[0]").value("Alice"))
+                .andExpect(jsonPath("$.matches[1]").value("Bob"))
+                .andExpect(jsonPath("$.matches[2]").value("Charlie"))
+                .andExpect(jsonPath("$.matches", hasSize(3)));
+    }
+
+    @Test
+    void shouldReturnEmptyMatchesWhenQueryFindsNoResults() throws Exception {
+        String request = """
+                {
+                  "json": "{\\"users\\":[{\\"name\\":\\"Erfan\\"},{\\"name\\":\\"Shayan\\"}]}",
+                  "expression": "$.users[*].email"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/json/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.matchCount").value(0))
+                .andExpect(jsonPath("$.matches").isEmpty());
+    }
+
+    @Test
+    void shouldReturnSingleMatchWhenQueryFindsOneResult() throws Exception {
+        String request = """
+                {
+                  "json": "{\\"users\\":[{\\"name\\":\\"Erfan\\"},{\\"name\\":\\"Shayan\\"}]}",
+                  "expression": "$.users[1].name"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/json/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.matchCount").value(1))
+                .andExpect(jsonPath("$.matches").value("Shayan"));
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenExpressionIsInvalid() throws Exception {
+        String request = """
+                {
+                  "json": "{\\"users\\":[{\\"name\\":\\"Erfan\\"},{\\"name\\":\\"Shayan\\"}]}",
+                  "expression": "[]"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/json/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenJsonDocumentIsInvalid() throws Exception {
+        String request = """
+                {
+                  "json": "{\\"users\\":[{\\"name\\":\\"Erfan\\"},{\\"name\\":\\"Shayan\\"}",
+                  "expression": "[]"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/json/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenRequestBodyIsMissing() throws Exception {
+        mockMvc.perform(post("/api/v1/json/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenJsonFieldIsMissing() throws Exception {
+        String request = """
+                {
+                  "expression": "$.users[1].name"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/json/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenExpressionFieldIsMissing() throws Exception {
+        String request = """
+                {
+                  "json": "{\\"users\\":[{\\"name\\":\\"Erfan\\"},{\\"name\\":\\"Shayan\\"}]}"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/json/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenJsonFieldIsBlank() throws Exception {
+        String request = """
+                {
+                  "json": "   ",
+                  "expression": "$.users[*].name"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/json/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenExpressionIsBlank() throws Exception {
+        String request = """
+                {
+                  "json": "{\\"users\\":[{\\"name\\":\\"Erfan\\"},{\\"name\\":\\"Shayan\\"}]}",
+                  "expression": "   "
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/json/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.error").value("Bad Request"))
+                .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    void shouldReturnSingleObjectMatchWhenQuerySelectsObject() throws Exception {
+        String request = """
+            {
+              "json": "{\\"users\\":[{\\"id\\":1,\\"name\\":\\"Erfan\\"},{\\"id\\":2,\\"name\\":\\"Shayan\\"}]}",
+              "expression": "$.users[0]"
+            }
+            """;
+
+        mockMvc.perform(post("/api/v1/json/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.matchCount").value(1))
+                .andExpect(jsonPath("$.matches").isArray())
+                .andExpect(jsonPath("$.matches", hasSize(1)))
+                .andExpect(jsonPath("$.matches[0].id").value(1))
+                .andExpect(jsonPath("$.matches[0].name").value("Erfan"));
+    }
+
+    @Test
+    void shouldReturnSingleArrayMatchWhenQuerySelectsArray() throws Exception {
+        String request = """
+            {
+              "json": "{\\"users\\":[{\\"name\\":\\"Erfan\\"},{\\"name\\":\\"Shayan\\"}]}",
+              "expression": "$.users"
+            }
+            """;
+
+        mockMvc.perform(post("/api/v1/json/query")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.matchCount").value(1))
+                .andExpect(jsonPath("$.matches").isArray())
+                .andExpect(jsonPath("$.matches", hasSize(1)))
+                .andExpect(jsonPath("$.matches[0]").isArray())
+                .andExpect(jsonPath("$.matches[0]", hasSize(2)))
+                .andExpect(jsonPath("$.matches[0][0].name").value("Erfan"))
+                .andExpect(jsonPath("$.matches[0][1].name").value("Shayan"));
+    }
 }
