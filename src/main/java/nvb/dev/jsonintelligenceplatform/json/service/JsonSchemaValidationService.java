@@ -2,12 +2,14 @@ package nvb.dev.jsonintelligenceplatform.json.service;
 
 import com.networknt.schema.Error;
 import com.networknt.schema.Schema;
+import com.networknt.schema.SchemaException;
 import com.networknt.schema.SchemaRegistry;
 import lombok.RequiredArgsConstructor;
 import nvb.dev.jsonintelligenceplatform.json.dto.JsonSchemaValidationError;
 import nvb.dev.jsonintelligenceplatform.json.dto.JsonSchemaValidationRequest;
 import nvb.dev.jsonintelligenceplatform.json.dto.JsonSchemaValidationResponse;
 import nvb.dev.jsonintelligenceplatform.json.exception.InvalidJsonException;
+import nvb.dev.jsonintelligenceplatform.json.exception.InvalidJsonSchemaException;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
@@ -33,7 +35,13 @@ public class JsonSchemaValidationService {
             throw new InvalidJsonException("The provided JSON document is malformed.", e);
         }
 
-        Schema compiledSchema = schemaRegistry.getSchema(schema);
+        Schema compiledSchema;
+        try {
+            compiledSchema = schemaRegistry.getSchema(schema);
+        } catch (SchemaException | JacksonException e) {
+            throw new InvalidJsonSchemaException("The provided JSON schema is malformed.", e);
+        }
+
         List<Error> validationErrors = compiledSchema.validate(jsonNode);
 
         List<JsonSchemaValidationError> jsonSchemaValidationErrors = validationErrors.stream()
