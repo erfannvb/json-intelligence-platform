@@ -1,4 +1,6 @@
 package nvb.dev.jsonintelligenceplatform.json.dto;
 
-public record JsonSchemaValidationRequest(String json, String schema) {
+import jakarta.validation.constraints.NotBlank;
+
+public record JsonSchemaValidationRequest(@NotBlank String json, @NotBlank String schema) {
 }

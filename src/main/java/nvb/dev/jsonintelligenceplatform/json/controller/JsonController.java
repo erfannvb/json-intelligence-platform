@@ -5,11 +5,13 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import nvb.dev.jsonintelligenceplatform.json.dto.*;
 import nvb.dev.jsonintelligenceplatform.json.service.JsonComparisonService;
 import nvb.dev.jsonintelligenceplatform.json.service.JsonQueryService;
+import nvb.dev.jsonintelligenceplatform.json.service.JsonSchemaValidationService;
 import nvb.dev.jsonintelligenceplatform.json.service.JsonService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -26,6 +28,7 @@ public class JsonController {
     private final JsonService jsonService;
     private final JsonComparisonService jsonComparisonService;
     private final JsonQueryService jsonQueryService;
+    private final JsonSchemaValidationService jsonSchemaValidationService;
 
     @Operation(
             summary = "Validate JSON Input",
@@ -196,6 +199,51 @@ public class JsonController {
     @PostMapping(path = "/query", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<JsonQueryResponse> queryJson(@RequestBody JsonQueryRequest request) {
         JsonQueryResponse response = jsonQueryService.query(request);
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(
+            summary = "Validate JSON against a JSON Schema",
+            description = "Accepts a JSON document and a JSON Schema, validates the document against the schema, " +
+                    "and returns whether the document satisfies the schema along with any validation errors."
+    )
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(
+            description = "A JSON document and the JSON Schema used to validate it.",
+            required = true,
+            content = @Content(
+                    mediaType = MediaType.APPLICATION_JSON_VALUE,
+                    schema = @Schema(implementation = JsonSchemaValidationRequest.class)
+            )
+    )
+    @ApiResponses(value = {
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Validation completed successfully. The response indicates whether the JSON document satisfies the schema.",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = JsonSchemaValidationResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Invalid request, malformed JSON document, malformed JSON Schema, or missing required fields.",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Unexpected internal server error.",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ErrorResponse.class)
+                    )
+            )
+    })
+    @PostMapping(path = "/schema/validate", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<JsonSchemaValidationResponse> validateSchema(@Valid @RequestBody JsonSchemaValidationRequest request) {
+        JsonSchemaValidationResponse response = jsonSchemaValidationService.validateSchema(request);
         return ResponseEntity.ok(response);
     }
 
