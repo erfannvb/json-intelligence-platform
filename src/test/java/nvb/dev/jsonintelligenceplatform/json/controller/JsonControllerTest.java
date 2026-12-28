@@ -8,8 +8,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.nullValue;
+import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -513,11 +512,11 @@ class JsonControllerTest {
     @Test
     void shouldReturnSingleObjectMatchWhenQuerySelectsObject() throws Exception {
         String request = """
-            {
-              "json": "{\\"users\\":[{\\"id\\":1,\\"name\\":\\"Erfan\\"},{\\"id\\":2,\\"name\\":\\"Shayan\\"}]}",
-              "expression": "$.users[0]"
-            }
-            """;
+                {
+                  "json": "{\\"users\\":[{\\"id\\":1,\\"name\\":\\"Erfan\\"},{\\"id\\":2,\\"name\\":\\"Shayan\\"}]}",
+                  "expression": "$.users[0]"
+                }
+                """;
 
         mockMvc.perform(post("/api/v1/json/query")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -534,11 +533,11 @@ class JsonControllerTest {
     @Test
     void shouldReturnSingleArrayMatchWhenQuerySelectsArray() throws Exception {
         String request = """
-            {
-              "json": "{\\"users\\":[{\\"name\\":\\"Erfan\\"},{\\"name\\":\\"Shayan\\"}]}",
-              "expression": "$.users"
-            }
-            """;
+                {
+                  "json": "{\\"users\\":[{\\"name\\":\\"Erfan\\"},{\\"name\\":\\"Shayan\\"}]}",
+                  "expression": "$.users"
+                }
+                """;
 
         mockMvc.perform(post("/api/v1/json/query")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -552,5 +551,41 @@ class JsonControllerTest {
                 .andExpect(jsonPath("$.matches[0]", hasSize(2)))
                 .andExpect(jsonPath("$.matches[0][0].name").value("Erfan"))
                 .andExpect(jsonPath("$.matches[0][1].name").value("Shayan"));
+    }
+
+    @Test
+    void shouldReturnOkWhenJsonMatchesSchema() throws Exception {
+        String request = """
+                {
+                  "json": "{\\"name\\":\\"Erfan\\",\\"age\\":28,\\"active\\":true}",
+                  "schema": "{\\"type\\":\\"object\\",\\"properties\\":{\\"name\\":{\\"type\\":\\"string\\"},\\"age\\":{\\"type\\":\\"integer\\",\\"minimum\\":18},\\"active\\":{\\"type\\":\\"boolean\\"}},\\"required\\":[\\"name\\",\\"age\\",\\"active\\"],\\"additionalProperties\\":false}"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/json/schema/validate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valid").value(true))
+                .andExpect(jsonPath("$.errors", empty()));
+    }
+
+    @Test
+    void shouldReturnInvalidWhenJsonViolatesSchema() throws Exception {
+        String request = """
+                {
+                  "json": "{\\"name\\":\\"Erfan\\",\\"age\\":15,\\"active\\":true}",
+                  "schema": "{\\"type\\":\\"object\\",\\"properties\\":{\\"name\\":{\\"type\\":\\"string\\"},\\"age\\":{\\"type\\":\\"integer\\",\\"minimum\\":18},\\"active\\":{\\"type\\":\\"boolean\\"}},\\"required\\":[\\"name\\",\\"age\\",\\"active\\"],\\"additionalProperties\\":false}"
+                }
+                """;
+
+        mockMvc.perform(post("/api/v1/json/schema/validate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(request))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valid").value(false))
+                .andExpect(jsonPath("$.errors").isNotEmpty())
+                .andExpect(jsonPath("$.errors[0].path").value("/age"))
+                .andExpect(jsonPath("$.errors[0].keyword").value("minimum"));
     }
 }
